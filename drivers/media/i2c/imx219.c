@@ -158,7 +158,7 @@ static const struct imx219_reg mode_3280x2464_regs[] = {
 	{0x300b, 0xff},
 	{0x30eb, 0x05},
 	{0x30eb, 0x09},
-	{0x0114, 0x01},
+	{0x0114, 0x03},
 	{0x0128, 0x00},
 	{0x012a, 0x18},
 	{0x012b, 0x00},
@@ -183,7 +183,7 @@ static const struct imx219_reg mode_3280x2464_regs[] = {
 	{0x0304, 0x03},
 	{0x0305, 0x03},
 	{0x0306, 0x00},
-	{0x0307, 0x39},
+	{0x0307, 0x59},
 	{0x030b, 0x01},
 	{0x030c, 0x00},
 	{0x030d, 0x72},
@@ -430,10 +430,10 @@ static const char * const imx219_supply_name[] = {
  * - h&v flips
  */
 static const u32 codes[] = {
-	MEDIA_BUS_FMT_SRGGB10_1X10,
-	MEDIA_BUS_FMT_SGRBG10_1X10,
-	MEDIA_BUS_FMT_SGBRG10_1X10,
-	MEDIA_BUS_FMT_SBGGR10_1X10,
+	MEDIA_BUS_FMT_YUYV8_1X16,
+	MEDIA_BUS_FMT_YUYV8_1X16,
+	MEDIA_BUS_FMT_YUYV8_1X16,
+	MEDIA_BUS_FMT_YUYV8_1X16,
 
 	MEDIA_BUS_FMT_SRGGB8_1X8,
 	MEDIA_BUS_FMT_SGRBG8_1X8,
@@ -968,6 +968,8 @@ static int imx219_set_framefmt(struct imx219 *imx219)
 		return imx219_write_regs(imx219, raw8_framefmt_regs,
 					ARRAY_SIZE(raw8_framefmt_regs));
 
+
+	case MEDIA_BUS_FMT_YUYV8_1X16:
 	case MEDIA_BUS_FMT_SRGGB10_1X10:
 	case MEDIA_BUS_FMT_SGRBG10_1X10:
 	case MEDIA_BUS_FMT_SGBRG10_1X10:
@@ -1245,7 +1247,13 @@ static int imx219_identify_module(struct imx219 *imx219)
 	return 0;
 }
 
+static int imx219_s_power(struct v4l2_subdev *sd, int on)
+{
+	return 0;
+}
+
 static const struct v4l2_subdev_core_ops imx219_core_ops = {
+	.s_power = imx219_s_power,
 	.subscribe_event = v4l2_ctrl_subdev_subscribe_event,
 	.unsubscribe_event = v4l2_event_subdev_unsubscribe,
 };
@@ -1270,6 +1278,17 @@ static const struct v4l2_subdev_ops imx219_subdev_ops = {
 
 static const struct v4l2_subdev_internal_ops imx219_internal_ops = {
 	.open = imx219_open,
+};
+
+static int imx219_link_setup(struct media_entity *entity,
+			   const struct media_pad *local,
+			   const struct media_pad *remote, u32 flags)
+{
+	return 0;
+}
+
+static const struct media_entity_operations imx219_sd_media_ops = {
+	.link_setup = imx219_link_setup,
 };
 
 /* Initialize control handlers */
@@ -1416,10 +1435,10 @@ static int imx219_check_hwcfg(struct device *dev)
 	}
 
 	/* Check the number of MIPI CSI2 data lanes */
-	if (ep_cfg.bus.mipi_csi2.num_data_lanes != 2) {
-		dev_err(dev, "only 2 data lanes are currently supported\n");
-		goto error_out;
-	}
+	// if (ep_cfg.bus.mipi_csi2.num_data_lanes != 2) {
+	// 	dev_err(dev, "only 2 data lanes are currently supported\n");
+	// 	goto error_out;
+	// }
 
 	/* Check the link frequency set in device tree */
 	if (!ep_cfg.nr_of_link_frequencies) {
@@ -1524,6 +1543,7 @@ static int imx219_probe(struct i2c_client *client)
 	imx219->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE |
 			    V4L2_SUBDEV_FL_HAS_EVENTS;
 	imx219->sd.entity.function = MEDIA_ENT_F_CAM_SENSOR;
+	imx219->sd.entity.ops = &imx219_sd_media_ops;
 
 	/* Initialize source pad */
 	imx219->pad.flags = MEDIA_PAD_FL_SOURCE;
