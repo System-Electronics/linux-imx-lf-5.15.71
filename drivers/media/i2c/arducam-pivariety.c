@@ -23,7 +23,7 @@
 #include <media/v4l2-fwnode.h>
 #include "arducam-pivariety.h"
 
-static int debug;
+static int debug = 4;
 module_param(debug, int, 0644);
 
 /* regulator supplies */
@@ -231,7 +231,7 @@ static u32 bayer_to_mbus_code(int data_type, int bayer_order)
 		MEDIA_BUS_FMT_SGBRG8_1X8,
 		MEDIA_BUS_FMT_SGRBG8_1X8,
 		MEDIA_BUS_FMT_SRGGB8_1X8,
-		MEDIA_BUS_FMT_Y8_1X8,
+		MEDIA_BUS_FMT_YUYV8_1X16,
 	};
 
 	const u32 depth10[] = {
@@ -267,11 +267,17 @@ static u32 bayer_to_mbus_code(int data_type, int bayer_order)
 
 static u32 yuv422_to_mbus_code(int data_type, int order)
 {
+	// const u32 depth8[] = {
+	// 	MEDIA_BUS_FMT_YUYV8_1X16,
+	// 	MEDIA_BUS_FMT_YVYU8_1X16,
+	// 	MEDIA_BUS_FMT_UYVY8_1X16,
+	// 	MEDIA_BUS_FMT_VYUY8_1X16,
+	// };
 	const u32 depth8[] = {
 		MEDIA_BUS_FMT_YUYV8_1X16,
-		MEDIA_BUS_FMT_YVYU8_1X16,
-		MEDIA_BUS_FMT_UYVY8_1X16,
-		MEDIA_BUS_FMT_VYUY8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
 	};
 
 	const u32 depth10[] = {
@@ -946,18 +952,25 @@ static int pivariety_get_mbus_config(struct v4l2_subdev *sd, unsigned int pad,
 				     struct v4l2_mbus_config *cfg)
 {
 	struct pivariety *pivariety = to_pivariety(sd);
-	const u32 mask = V4L2_MBUS_CSI2_LANE_MASK;
+	// const u32 mask = V4L2_MBUS_CSI2_LANES;
 
 	if (pivariety->lanes > pivariety->bus.num_data_lanes)
 		return -EINVAL;
 
 	cfg->type = V4L2_MBUS_CSI2_DPHY;
-	cfg->flags = (pivariety->lanes << __ffs(mask)) & mask;
+	// cfg->flags = (pivariety->lanes << __ffs(mask)) & mask;
 
 	return 0;
 }
 
+
+static int pivariety_s_power(struct v4l2_subdev *sd, int on)
+{
+	return 0;
+}
+
 static const struct v4l2_subdev_core_ops pivariety_core_ops = {
+	.s_power = pivariety_s_power,
 	.subscribe_event = v4l2_ctrl_subdev_subscribe_event,
 	.unsubscribe_event = v4l2_event_subdev_unsubscribe,
 };
@@ -983,6 +996,17 @@ static const struct v4l2_subdev_ops pivariety_subdev_ops = {
 
 static const struct v4l2_subdev_internal_ops pivariety_internal_ops = {
 	.open = pivariety_open,
+};
+
+static int pivariety_link_setup(struct media_entity *entity,
+			   const struct media_pad *local,
+			   const struct media_pad *remote, u32 flags)
+{
+	return 0;
+}
+
+static const struct media_entity_operations pivariety_sd_media_ops = {
+	.link_setup = pivariety_link_setup,
 };
 
 static void pivariety_free_controls(struct pivariety *pivariety)
@@ -1401,8 +1425,10 @@ static int pivariety_probe(struct i2c_client *client,
 
 	/* Initialize subdev */
 	pivariety->sd.internal_ops = &pivariety_internal_ops;
-	pivariety->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
+	pivariety->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE |
+			    V4L2_SUBDEV_FL_HAS_EVENTS;
 	pivariety->sd.entity.function = MEDIA_ENT_F_CAM_SENSOR;
+	pivariety->sd.entity.ops = &pivariety_sd_media_ops;
 	/* Initialize source pad */
 	pivariety->pad.flags = MEDIA_PAD_FL_SOURCE;
 
