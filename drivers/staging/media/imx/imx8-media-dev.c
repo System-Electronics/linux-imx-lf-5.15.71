@@ -1121,6 +1121,12 @@ static int mxc_md_probe(struct platform_device *pdev)
 			return ret;
 		}
 		dev_err(&mxc_md->pdev->dev, "Start waiting.\n");
+		// FIXME:
+		// The asynchronous registration method of v4l2 is used incorrectly here, 
+		// and there is no guarantee that subdev has been properly connected when
+		// checking the link status.
+		// Temporary solution: increase the delay to ensure that subdev has been 
+		// properly registered.
 		usleep_range(1000*1000, 1000*1000);
 		dev_err(&mxc_md->pdev->dev, "End waiting.\n");
 
