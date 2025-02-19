@@ -231,7 +231,7 @@ static u32 bayer_to_mbus_code(int data_type, int bayer_order)
 		MEDIA_BUS_FMT_SGBRG8_1X8,
 		MEDIA_BUS_FMT_SGRBG8_1X8,
 		MEDIA_BUS_FMT_SRGGB8_1X8,
-		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_Y8_1X8,
 	};
 
 	const u32 depth10[] = {
@@ -267,17 +267,11 @@ static u32 bayer_to_mbus_code(int data_type, int bayer_order)
 
 static u32 yuv422_to_mbus_code(int data_type, int order)
 {
-	// const u32 depth8[] = {
-	// 	MEDIA_BUS_FMT_YUYV8_1X16,
-	// 	MEDIA_BUS_FMT_YVYU8_1X16,
-	// 	MEDIA_BUS_FMT_UYVY8_1X16,
-	// 	MEDIA_BUS_FMT_VYUY8_1X16,
-	// };
 	const u32 depth8[] = {
 		MEDIA_BUS_FMT_YUYV8_1X16,
-		MEDIA_BUS_FMT_YUYV8_1X16,
-		MEDIA_BUS_FMT_YUYV8_1X16,
-		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_YVYU8_1X16,
+		MEDIA_BUS_FMT_UYVY8_1X16,
+		MEDIA_BUS_FMT_VYUY8_1X16,
 	};
 
 	const u32 depth10[] = {
