@@ -119,6 +119,8 @@ static int mxc_isi_pipeline_enable(struct mxc_isi_cap_dev *isi_cap, bool enable)
 	struct media_device *mdev = entity->graph_obj.mdev;
 	struct media_graph graph;
 	struct v4l2_subdev *subdev;
+	struct v4l2_subdev *sensor_subdev;
+
 	int ret = 0;
 
 	mutex_lock(&mdev->graph_mutex);
@@ -136,6 +138,8 @@ static int mxc_isi_pipeline_enable(struct mxc_isi_cap_dev *isi_cap, bool enable)
 			continue;
 		}
 
+		dev_err(dev, "entity name: %s, start streaming.\n", entity->name);
+
 		if (!is_media_entity_v4l2_subdev(entity)) {
 			dev_dbg(dev, "%s is no v4l2 subdev\n", entity->name);
 			continue;
@@ -147,12 +151,26 @@ static int mxc_isi_pipeline_enable(struct mxc_isi_cap_dev *isi_cap, bool enable)
 			continue;
 		}
 
+		if (entity->function == MEDIA_ENT_F_CAM_SENSOR) {
+			dev_err(dev, "got sensor skip.\n");
+			sensor_subdev = subdev;
+			continue;
+		}
+
 		ret = v4l2_subdev_call(subdev, video, s_stream, enable);
 		if (ret < 0 && ret != -ENOIOCTLCMD) {
 			dev_err(dev, "subdev %s s_stream failed\n", subdev->name);
 			break;
 		}
 	}
+	
+	if (sensor_subdev) {
+		ret = v4l2_subdev_call(sensor_subdev, video, s_stream, enable);
+		if (ret < 0 && ret != -ENOIOCTLCMD) {
+			dev_err(dev, "subdev %s s_stream failed\n", subdev->name);
+		}
+	}
+
 	mutex_unlock(&mdev->graph_mutex);
 	media_graph_walk_cleanup(&graph);
 
