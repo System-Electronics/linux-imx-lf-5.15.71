@@ -267,11 +267,18 @@ static u32 bayer_to_mbus_code(int data_type, int bayer_order)
 
 static u32 yuv422_to_mbus_code(int data_type, int order)
 {
+	// const u32 depth8[] = {
+	// 	MEDIA_BUS_FMT_YUYV8_1X16,
+	// 	MEDIA_BUS_FMT_YVYU8_1X16,
+	// 	MEDIA_BUS_FMT_UYVY8_1X16,
+	// 	MEDIA_BUS_FMT_VYUY8_1X16,
+	// };
+
 	const u32 depth8[] = {
 		MEDIA_BUS_FMT_YUYV8_1X16,
-		MEDIA_BUS_FMT_YVYU8_1X16,
-		MEDIA_BUS_FMT_UYVY8_1X16,
-		MEDIA_BUS_FMT_VYUY8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
+		MEDIA_BUS_FMT_YUYV8_1X16,
 	};
 
 	const u32 depth10[] = {
@@ -483,15 +490,21 @@ static int pivariety_enum_framesizes(struct v4l2_subdev *sd,
 
 	for (i = 0; i < num_supported_formats; i++) {
 		format = &supported_formats[i];
+		v4l2_dbg(1, debug, sd, "%s: format code = (0x%X), index = (%d)\n",
+			 __func__, format->mbus_code, i);
 		if (fse->code == format->mbus_code) {
 			if (fse->index >= format->num_resolution_set)
 				return -EINVAL;
-
+			
 			resolution = &format->resolution_set[fse->index];
+			// resolution = &format->resolution_set[format->num_resolution_set - fse->index - 1];
 			fse->min_width = resolution->width;
 			fse->max_width = resolution->width;
 			fse->min_height = resolution->height;
 			fse->max_height = resolution->height;
+
+			v4l2_dbg(1, debug, sd, "%s: resolution = (%dx%d)\n",
+				 __func__, resolution->width, resolution->height);
 
 			return 0;
 		}

@@ -51,6 +51,7 @@
 };
 
 &i2c2 {
+	vdd-supply = <&buck1>;
 	arducam_pivariety_1: arducam_pivariety_mipi@c {
 		compatible = "arducam,arducam-pivariety";
 		reg = <0x0c>;
@@ -71,7 +72,7 @@
 		port {
 			arducam_pivariety_mipi_1_ep: endpoint {
 				remote-endpoint = <&mipi_csi1_ep>;
-				data-lanes = <1 2>;
+				data-lanes = <1 2 3 4>;
 				clock-lanes = <0>;
 			};
 		};
@@ -96,8 +97,8 @@
 		reg = <1>;
 		mipi_csi1_ep: endpoint {
 			remote-endpoint = <&arducam_pivariety_mipi_1_ep>;
-			data-lanes = <2>;
-			csis-hs-settle = <16>;
+			data-lanes = <4>;
+			csis-hs-settle = <30>;
 			csis-clk-settle = <2>;
 			csis-wclk;
 		};

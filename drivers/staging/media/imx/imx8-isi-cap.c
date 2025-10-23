@@ -964,6 +964,9 @@ static int mxc_isi_source_fmt_init(struct mxc_isi_cap_dev *isi_cap)
 	if (!src_sd)
 		return -EINVAL;
 
+	v4l2_err(&isi_cap->sd, "%s, subdev name: %s, dst_f resolution = (%dx%d)\n",
+			 __func__, src_sd->name, dst_f->width, dst_f->height);
+
 	src_fmt.pad = source_pad->index;
 	src_fmt.which = V4L2_SUBDEV_FORMAT_ACTIVE;
 	src_fmt.format.code = MEDIA_BUS_FMT_UYVY8_2X8;
@@ -983,6 +986,9 @@ static int mxc_isi_source_fmt_init(struct mxc_isi_cap_dev *isi_cap)
 		v4l2_err(&isi_cap->sd, "get remote fmt fail!\n");
 		return ret;
 	}
+
+	v4l2_err(&isi_cap->sd, "%s, subdev name: %s, src_fmt resolution = (%dx%d)\n",
+			 __func__, src_sd->name, src_fmt.format.width, src_fmt.format.height);
 
 	/* Pixel link master will transfer format to RGB32 or YUV32 */
 	src_f->fmt = mxc_isi_get_src_fmt(&src_fmt);
