@@ -6,6 +6,8 @@
  *
  */
 
+#define DEBUG
+
 #include <linux/bug.h>
 #include <linux/clk.h>
 #include <linux/clk-provider.h>
@@ -28,6 +30,7 @@
 #include <media/v4l2-async.h>
 #include <media/v4l2-ctrls.h>
 #include <media/media-device.h>
+#include <linux/delay.h> 
 
 #include "imx8-common.h"
 
@@ -518,6 +521,8 @@ static int mxc_md_create_links(struct mxc_md *mxc_md)
 			mipi_csi2 = &mxc_md->mipi_csi2[sensor->id];
 
 			source = &sensor->sd->entity;
+			dev_err(&mxc_md->pdev->dev, "%s: source name: %s\n", __func__, source->name);
+
 			sink = find_entity_by_name(mxc_md, mipi_csi2->sd_name);
 			source_pad = 0;
 			sink_pad = source_pad;
@@ -530,6 +535,8 @@ static int mxc_md_create_links(struct mxc_md *mxc_md)
 							    sink_pad + j,
 							    MEDIA_LNK_FL_IMMUTABLE |
 							    MEDIA_LNK_FL_ENABLED);
+
+				dev_err(&mxc_md->pdev->dev, "%s: mipi_vc[%d] j[%d] media_create_pad_link ret[%d]\n", __func__, mipi_vc, j, ret);
 				if (ret)
 					return ret;
 
@@ -538,6 +545,7 @@ static int mxc_md_create_links(struct mxc_md *mxc_md)
 							&sink->pads[sink_pad + j],
 							&source->pads[source_pad + j],
 							0);
+				dev_err(&mxc_md->pdev->dev, "%s: sink link_setup ret[%d]\n", __func__, ret);
 				if (ret)
 					return ret;
 
@@ -546,6 +554,7 @@ static int mxc_md_create_links(struct mxc_md *mxc_md)
 							&source->pads[source_pad + j],
 							&sink->pads[sink_pad + j],
 							0);
+				dev_err(&mxc_md->pdev->dev, "%s: source link_setup ret[%d]\n", __func__, ret);
 				if (ret)
 					return ret;
 			}
@@ -598,12 +607,14 @@ static int subdev_notifier_complete(struct v4l2_async_notifier *notifier)
 	mutex_lock(&mxc_md->media_dev.graph_mutex);
 
 	ret = mxc_md_create_links(mxc_md);
+	dev_dbg(&mxc_md->pdev->dev, "%s: mxc_md_create_links ret = %d\n", __func__, ret);
 	if (ret < 0)
 		goto unlock;
 
 	mxc_md->link_status = 1;
 
 	ret = v4l2_device_register_subdev_nodes(&mxc_md->v4l2_dev);
+	dev_dbg(&mxc_md->pdev->dev, "%s: v4l2_device_register_subdev_nodes ret = %d\n", __func__, ret);
 unlock:
 	mutex_unlock(&mxc_md->media_dev.graph_mutex);
 	if (ret < 0) {
@@ -1094,6 +1105,7 @@ static int mxc_md_probe(struct platform_device *pdev)
 		goto clean_v4l2;
 
 	ret = register_sensor_entities(mxc_md);
+	v4l2_err(v4l2_dev, "register_sensor_entities: ret = %d, num_sensors = %d\n", ret, mxc_md->num_sensors);
 	if (ret < 0)
 		goto clean_ents;
 
@@ -1108,6 +1120,15 @@ static int mxc_md_probe(struct platform_device *pdev)
 			dev_warn(&mxc_md->pdev->dev, "Sensor register failed\n");
 			return ret;
 		}
+		dev_err(&mxc_md->pdev->dev, "Start waiting.\n");
+		// FIXME:
+		// The asynchronous registration method of v4l2 is used incorrectly here, 
+		// and there is no guarantee that subdev has been properly connected when
+		// checking the link status.
+		// Temporary solution: increase the delay to ensure that subdev has been 
+		// properly registered.
+		usleep_range(1000*1000, 1000*1000);
+		dev_err(&mxc_md->pdev->dev, "End waiting.\n");
 
 		if (!mxc_md->link_status) {
 			if (mxc_md->valid_num_sensors > 0) {
